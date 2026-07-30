@@ -1,0 +1,40 @@
+{
+  "institucion": {
+    "nombre": "CENTRO DE FORMACIÓN Y DESARROLLO TÉCNICO",
+    "nit": "900.123.456-7",
+    "resolucion": "Res. No. 4135",
+    "logo": "assets/images/logo.png"
+  },
+  "documento": {
+    "titulo": "CERTIFICADO ACADÉMICO",
+    "codigo_verificacion": "CERT-2026-88942-X"
+  },
+  "estudiante": {
+    "nombre_completo": "ÓSCAR IVÁN GONZÁLEZ PEÑA",
+    "tipo_documento": "C.C.",
+    "numero_documento": "1.090.123.456"
+  },
+  "programa": {
+    "nombre": "ESPECIALIZACIÓN EN ARQUITECTURA DE SOFTWARE Y BASES DE DATOS",
+    "intensidad_horaria": 120,
+    "fecha_inicio": "Febrero de 2026",
+    "fecha_fin": "Junio de 2026"
+  },
+  "expedicion": {
+    "ciudad": "Cúcuta",
+    "pais": "Colombia",
+    "fecha_expedicion": "29 de Julio de 2026"
+  },
+  "firmas": [
+    {
+      "nombre": "ING. CARLOS MENDOZA",
+      "cargo": "Director Académico",
+      "imagen_firma": "assets/images/firma_director.png"
+    },
+    {
+      "nombre": "DRA. MARÍA FERNANDA RÍOS",
+      "cargo": "Secretaria General",
+      "imagen_firma": "assets/images/firma_secretaria.png"
+    }
+  ]
+}
