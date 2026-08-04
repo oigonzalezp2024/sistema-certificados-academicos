@@ -11,7 +11,6 @@ $response = [
 ];
 
 try {
-    // 1. Ajusta la ruta a tu conexion/Database.php según tu estructura
     if (file_exists(__DIR__ . '/../Database.php')) {
         require_once __DIR__ . '/../Database.php';
     } elseif (file_exists(__DIR__ . '/Database.php')) {
@@ -23,8 +22,13 @@ try {
     $db = new Database();
     $pdo = $db->getConnection();
 
-    // Query uniendo programas con instituciones
-    $sql = "SELECT p.id, p.nombre, p.intensidad_horaria, i.nombre AS institucion_nombre 
+    // Query corregida: se agrega p.institucion_id
+    $sql = "SELECT 
+                p.id, 
+                p.nombre, 
+                p.intensidad_horaria, 
+                p.institucion_id, 
+                i.nombre AS institucion_nombre 
             FROM programas p
             INNER JOIN instituciones i ON p.institucion_id = i.id
             ORDER BY p.id DESC";
