@@ -11,7 +11,7 @@ $spreadsheet = new Spreadsheet();
 $sheet = $spreadsheet->getActiveSheet();
 $sheet->setTitle('Carga Masiva');
 
-// Encabezados unificados para Instituciones, Programas y Estudiantes
+// Encabezados unificados actualizados con la entidad Promociones
 $headers = [
     'nit_institucion',
     'nombre_institucion',
@@ -19,6 +19,9 @@ $headers = [
     'logo_url_institucion',
     'nombre_programa',
     'intensidad_horaria',
+    'nombre_promocion',
+    'fecha_inicio_promocion',
+    'fecha_fin_promocion',
     'tipo_documento',
     'numero_documento',
     'nombre_estudiante'
@@ -31,6 +34,9 @@ $ejemplo = [
     'assets/images/logo.png',
     'Ingeniería de Software',
     '120',
+    'Promoción 2026-I',
+    '2026-01-15',
+    '2026-06-30',
     'C.C.',
     '1098765432',
     'Juan Pérez González'
@@ -45,7 +51,7 @@ if ($formato === 'csv') {
     $writer->setDelimiter(',');
     $writer->setEnclosure('"');
     $writer->setLineEnding("\r\n");
-    $writer->setUseBOM(true); // PhpSpreadsheet ya agrega el BOM correctamente
+    $writer->setUseBOM(true);
     $writer->save('php://output');
     exit;
 }

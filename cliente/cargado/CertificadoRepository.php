@@ -8,20 +8,20 @@ class CertificadoRepository {
     }
 
     /**
-     * Registra el certificado asociando al estudiante con el programa académico.
-     * Si la combinación (estudiante_id, programa_id) ya existe, omite la inserción.
+     * Registra el certificado asociando al estudiante con la promoción.
+     * Si la combinación (estudiante_id, promocion_id) ya existe, omite la inserción.
      */
-    public function obtenerOCrear(int $estudianteId, int $programaId): int {
-        // 1. Verificar si ya existe el certificado para la combinación estudiante - programa
+    public function obtenerOCrear(int $estudianteId, int $promocionId): int {
+        // 1. Verificar si ya existe el certificado para la combinación estudiante - promoción
         $sqlSelect = "SELECT id FROM certificados 
                       WHERE estudiante_id = :estudiante_id 
-                        AND programa_id = :programa_id 
+                        AND promocion_id = :promocion_id 
                       LIMIT 1";
 
         $stmtSelect = $this->pdo->prepare($sqlSelect);
         $stmtSelect->execute([
             ':estudiante_id' => $estudianteId,
-            ':programa_id'   => $programaId
+            ':promocion_id'  => $promocionId
         ]);
 
         $id = $stmtSelect->fetchColumn();
@@ -29,18 +29,16 @@ class CertificadoRepository {
             return (int)$id;
         }
 
-        // 2. Generar código de verificación único (p. ej. CERT-XXXXXXXX)
+        // 2. Generar código de verificación único
         $codigoVerificacion = 'CERT-' . strtoupper(substr(bin2hex(random_bytes(6)), 0, 10));
         $fechaActual = date('Y-m-d');
 
-        // 3. Insertar nuevo certificado
+        // 3. Insertar nuevo certificado ajustado al esquema actual
         $sqlInsert = "INSERT INTO certificados (
                         codigo_verificacion, 
                         titulo_documento, 
                         estudiante_id, 
-                        programa_id, 
-                        fecha_inicio, 
-                        fecha_fin, 
+                        promocion_id, 
                         ciudad_expedicion, 
                         pais_expedicion, 
                         fecha_expedicion
@@ -48,9 +46,7 @@ class CertificadoRepository {
                         :codigo_verificacion, 
                         'CERTIFICADO ACADÉMICO', 
                         :estudiante_id, 
-                        :programa_id, 
-                        :fecha_inicio, 
-                        :fecha_fin, 
+                        :promocion_id, 
                         'Cúcuta', 
                         'Colombia', 
                         :fecha_expedicion
@@ -60,9 +56,7 @@ class CertificadoRepository {
         $stmtInsert->execute([
             ':codigo_verificacion' => $codigoVerificacion,
             ':estudiante_id'       => $estudianteId,
-            ':programa_id'         => $programaId,
-            ':fecha_inicio'        => $fechaActual,
-            ':fecha_fin'           => $fechaActual,
+            ':promocion_id'        => $promocionId,
             ':fecha_expedicion'    => $fechaActual
         ]);
 

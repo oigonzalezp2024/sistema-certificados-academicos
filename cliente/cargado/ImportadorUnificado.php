@@ -2,6 +2,7 @@
 
 require_once 'InstitucionRepository.php';
 require_once 'ProgramaRepository.php';
+require_once 'PromocionRepository.php';
 require_once 'EstudianteRepository.php';
 require_once 'CertificadoRepository.php';
 require_once 'FileReader.php';
@@ -10,6 +11,7 @@ class ImportadorUnificado {
     private PDO $pdo;
     private InstitucionRepository $instRepo;
     private ProgramaRepository $progRepo;
+    private PromocionRepository $promRepo;
     private EstudianteRepository $estRepo;
     private CertificadoRepository $certRepo;
     private FileReader $fileReader;
@@ -18,6 +20,7 @@ class ImportadorUnificado {
         PDO $pdo,
         InstitucionRepository $instRepo,
         ProgramaRepository $progRepo,
+        PromocionRepository $promRepo,
         EstudianteRepository $estRepo,
         CertificadoRepository $certRepo,
         FileReader $fileReader
@@ -25,6 +28,7 @@ class ImportadorUnificado {
         $this->pdo        = $pdo;
         $this->instRepo   = $instRepo;
         $this->progRepo   = $progRepo;
+        $this->promRepo   = $promRepo;
         $this->estRepo    = $estRepo;
         $this->certRepo   = $certRepo;
         $this->fileReader = $fileReader;
@@ -51,44 +55,53 @@ class ImportadorUnificado {
 
             $cacheInstituciones = [];
             $cacheProgramas     = [];
+            $cachePromociones   = [];
             $cacheEstudiantes   = [];
             $cacheCertificados  = [];
 
             foreach ($filas as $fila) {
-                // 1. Instituciones (nit)
+                // 1. Institución
                 $nit = $fila['institucion']['nit'];
                 if (!isset($cacheInstituciones[$nit])) {
                     $cacheInstituciones[$nit] = $this->instRepo->obtenerOCrear($fila['institucion']);
                 }
                 $institucionId = $cacheInstituciones[$nit];
 
-                // 2. Programas Académicos (institucion_id + nombre)
+                // 2. Programa
                 $progKey = $institucionId . '_' . mb_strtolower(trim($fila['programa']['nombre']));
                 if (!isset($cacheProgramas[$progKey])) {
                     $cacheProgramas[$progKey] = $this->progRepo->obtenerOCrear($fila['programa'], $institucionId);
                 }
                 $programaId = $cacheProgramas[$progKey];
 
-                // 3. Estudiantes (tipo_documento + numero_documento)
+                // 3. Promoción
+                $promKey = $programaId . '_' . mb_strtolower(trim($fila['promocion']['nombre_promocion']));
+                if (!isset($cachePromociones[$promKey])) {
+                    $cachePromociones[$promKey] = $this->promRepo->obtenerOCrear($fila['promocion'], $programaId);
+                }
+                $promocionId = $cachePromociones[$promKey];
+
+                // 4. Estudiante
                 $docKey = $fila['estudiante']['tipo_documento'] . '_' . $fila['estudiante']['numero_documento'];
                 if (!isset($cacheEstudiantes[$docKey])) {
                     $cacheEstudiantes[$docKey] = $this->estRepo->obtenerOCrear($fila['estudiante']);
                 }
                 $estudianteId = $cacheEstudiantes[$docKey];
 
-                // 4. Certificados (estudiante_id + programa_id)
-                $certKey = $estudianteId . '_' . $programaId;
+                // 5. Certificado (asociado a estudiante_id y promocion_id)
+                $certKey = $estudianteId . '_' . $promocionId;
                 if (!isset($cacheCertificados[$certKey])) {
-                    $cacheCertificados[$certKey] = $this->certRepo->obtenerOCrear($estudianteId, $programaId);
+                    $cacheCertificados[$certKey] = $this->certRepo->obtenerOCrear($estudianteId, $promocionId);
                 }
             }
 
             $this->pdo->commit();
 
             return sprintf(
-                "Importación exitosa: %d institución(es), %d programa(s), %d estudiante(s) y %d certificado(s) procesados correctamente.",
+                "Importación exitosa: %d institución(es), %d programa(s), %d promoción(es), %d estudiante(s) y %d certificado(s) procesados correctamente.",
                 count($cacheInstituciones),
                 count($cacheProgramas),
+                count($cachePromociones),
                 count($cacheEstudiantes),
                 count($cacheCertificados)
             );
