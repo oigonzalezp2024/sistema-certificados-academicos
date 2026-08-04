@@ -24,9 +24,9 @@
             </a>
 
             <nav class="flex items-center space-x-5 text-sm font-medium">
+                <a href="index.php" class="hover:text-blue-200 transition">Inicio</a>
                 <a href="programas.php" class="hover:text-blue-200 transition">Gestionar Programas</a>
                 <a href="crear.php" class="hover:text-blue-200 transition">Emitir Nuevo</a>
-                <a href="../autoridades/index.php" class="hover:text-blue-200 transition">Crear Autoridad</a>
                 <a href="buscar.php" class="hover:text-blue-200 transition">Buscar por Cédula</a>
             </nav>
         </div>
@@ -138,12 +138,10 @@
     </footer>
 
     <script>
-        // Redirección directa al visor PDF mediante código de verificación
         document.getElementById('formValidarDirecto').addEventListener('submit', (e) => {
             e.preventDefault();
             const codigo = document.getElementById('codigoDirecto').value.trim();
             if (codigo) {
-                // Apuntar directamente al script generador de PDF
                 window.open(`ver_pdf.php?code=${encodeURIComponent(codigo)}`, '_blank');
             }
         });

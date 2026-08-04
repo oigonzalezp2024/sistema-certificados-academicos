@@ -96,9 +96,28 @@ $codigoVerificacion = $_GET['code'] ?? $_GET['codigo'] ?? $_GET['codigo_verifica
                     </div>
                 </div>
 
-                <!-- 3. Expedición -->
+                <!-- 3. Firmantes del Certificado -->
                 <div>
-                    <h3 class="text-base font-semibold text-slate-800 border-b pb-2 mb-4">3. Datos de Expedición</h3>
+                    <h3 class="text-base font-semibold text-slate-800 border-b pb-2 mb-4">3. Firmantes del Certificado</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-600 mb-1">Firmante 1 (Principal)</label>
+                            <select id="firmante_1" required class="w-full border rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-blue-500 bg-white">
+                                <option value="">Cargando autoridades...</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-600 mb-1">Firmante 2 (Opcional/Secundario)</label>
+                            <select id="firmante_2" class="w-full border rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-blue-500 bg-white">
+                                <option value="">Sin segundo firmante</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 4. Expedición -->
+                <div>
+                    <h3 class="text-base font-semibold text-slate-800 border-b pb-2 mb-4">4. Datos de Expedición</h3>
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div>
                             <label class="block text-xs font-bold text-slate-600 mb-1">Ciudad de Expedición</label>
@@ -135,159 +154,209 @@ $codigoVerificacion = $_GET['code'] ?? $_GET['codigo'] ?? $_GET['codigo_verifica
         </div>
     </footer>
 
-    <script>
-        document.addEventListener('DOMContentLoaded', async () => {
-            const API_URL = './api';
-            const codigo = document.getElementById('codigo_verificacion').value.trim();
-            const alertBox = document.getElementById('alertBox');
-            const btnPdf = document.getElementById('btnVerPdf');
-            const form = document.getElementById('formEditarCertificado');
-            const btnSubmit = document.getElementById('btnSubmit');
+<script>
+    document.addEventListener('DOMContentLoaded', async () => {
+        const API_URL = './api';
+        const codigo = document.getElementById('codigo_verificacion').value.trim();
+        const alertBox = document.getElementById('alertBox');
+        const btnPdf = document.getElementById('btnVerPdf');
+        const form = document.getElementById('formEditarCertificado');
+        const btnSubmit = document.getElementById('btnSubmit');
 
-            const normalizarFecha = (fechaStr) => {
-                if (!fechaStr) return '';
-                if (/^\d{4}-\d{2}-\d{2}$/.test(fechaStr)) return fechaStr;
-                const d = new Date(fechaStr);
-                return !isNaN(d.getTime()) ? d.toISOString().split('T')[0] : '';
-            };
+        const normalizarFecha = (fechaStr) => {
+            if (!fechaStr) return '';
+            if (/^\d{4}-\d{2}-\d{2}$/.test(fechaStr)) return fechaStr;
+            const d = new Date(fechaStr);
+            return !isNaN(d.getTime()) ? d.toISOString().split('T')[0] : '';
+        };
 
+        if (btnPdf) {
             btnPdf.href = codigo ? `ver_pdf.php?code=${encodeURIComponent(codigo)}` : '#';
+        }
 
-            // 1. Cargar la lista de programas
-            const obtenerProgramas = async () => {
-                const select = document.getElementById('programa_id');
-                try {
-                    const res = await fetch(`${API_URL}/obtener_programas.php`);
-                    const result = await res.json();
+        // 1. Obtener lista completa de programas
+        const obtenerProgramas = async () => {
+            const select = document.getElementById('programa_id');
+            try {
+                const res = await fetch(`${API_URL}/obtener_programas.php`);
+                const result = await res.json();
 
-                    if (result.success && Array.isArray(result.data) && result.data.length > 0) {
-                        select.innerHTML = '<option value="">Seleccione un programa...</option>' +
-                            result.data.map(p => `
-                                <option value="${p.id}">
-                                    ${p.nombre} (${p.intensidad_horaria || 0}h)
-                                </option>
-                            `).join('');
-                    } else {
-                        select.innerHTML = '<option value="">No hay programas disponibles</option>';
-                    }
-                } catch (e) {
-                    console.error('Error al obtener la lista de programas:', e);
-                    select.innerHTML = '<option value="">Error al cargar programas</option>';
+                if (result.success && Array.isArray(result.data) && result.data.length > 0) {
+                    select.innerHTML = '<option value="">Seleccione un programa...</option>' +
+                        result.data.map(p => `
+                            <option value="${p.id}">
+                                ${p.nombre} (${p.intensidad_horaria || 0}h)
+                            </option>
+                        `).join('');
+                } else {
+                    select.innerHTML = '<option value="">No hay programas disponibles</option>';
                 }
-            };
+            } catch (e) {
+                console.error('Error al obtener programas:', e);
+                select.innerHTML = '<option value="">Error al cargar programas</option>';
+            }
+        };
 
-            await obtenerProgramas();
+        // 2. Obtener lista completa de autoridades/firmantes
+        const obtenerAutoridades = async () => {
+            const f1 = document.getElementById('firmante_1');
+            const f2 = document.getElementById('firmante_2');
+            try {
+                const res = await fetch(`${API_URL}/obtener_autoridades.php`);
+                const result = await res.json();
 
-            // 2. Cargar datos del certificado actual
-            if (codigo) {
-                try {
-                    const response = await fetch(`${API_URL}/buscar_certificado_por_codigo.php?codigo=${encodeURIComponent(codigo)}`);
-                    const result = await response.json();
+                if (result.success && Array.isArray(result.data)) {
+                    const opts = result.data.map(a => `<option value="${a.id}">${a.nombre} - ${a.cargo}</option>`).join('');
+                    f1.innerHTML = '<option value="">Seleccione Firmante 1...</option>' + opts;
+                    f2.innerHTML = '<option value="">Sin segundo firmante</option>' + opts;
+                }
+            } catch (e) {
+                console.error('Error al obtener autoridades:', e);
+            }
+        };
 
-                    if (result.success && result.data) {
-                        const cert = result.data;
+        // Esperar a que los desplegables estén completamente construidos
+        await obtenerProgramas();
+        await obtenerAutoridades();
 
-                        // Datos de Estudiante
-                        document.getElementById('tipo_doc').value = cert.estudiante?.tipo_documento || 'C.C.';
-                        document.getElementById('num_doc').value = cert.estudiante?.numero_documento || '';
-                        document.getElementById('nombre_estudiante').value = cert.estudiante?.nombre_completo || '';
+        // 3. Cargar información del certificado por código e inyectar valores
+        if (codigo) {
+            try {
+                const response = await fetch(`${API_URL}/buscar_certificado_por_codigo.php?codigo=${encodeURIComponent(codigo)}`);
+                const result = await response.json();
 
-                        // Selección del Programa
-                        const programaId = cert.programa?.id ?? cert.programa_id;
+                if (result.success && result.data) {
+                    const cert = result.data;
+                    console.log("Datos del certificado recibidos:", cert);
 
-                        if (programaId !== undefined && programaId !== null) {
-                            const selectPrograma = document.getElementById('programa_id');
-                            selectPrograma.value = String(programaId);
+                    // Estudiante
+                    document.getElementById('tipo_doc').value = cert.estudiante?.tipo_documento || cert.tipo_documento || 'C.C.';
+                    document.getElementById('num_doc').value = cert.estudiante?.numero_documento || cert.numero_documento || '';
+                    document.getElementById('nombre_estudiante').value = cert.estudiante?.nombre_completo || cert.estudiante_nombre || '';
 
-                            if (!selectPrograma.value) {
-                                const opt = Array.from(selectPrograma.options).find(o => o.value == programaId);
-                                if (opt) opt.selected = true;
-                            }
+                    // Programa
+                    const promocionId = cert.promocion_id ?? cert.programa?.id ?? cert.programa_id;
+                    if (promocionId !== undefined && promocionId !== null) {
+                        document.getElementById('programa_id').value = String(promocionId);
+                    }
+
+                    // Fechas
+                    const fInicio = cert.programa?.fecha_inicio || cert.promocion_fecha_inicio;
+                    const fFin = cert.programa?.fecha_fin || cert.promocion_fecha_fin;
+                    const fExpedicion = cert.expedicion?.fecha_expedicion || cert.fecha_expedicion;
+
+                    document.getElementById('fecha_inicio').value = normalizarFecha(fInicio);
+                    document.getElementById('fecha_fin').value = normalizarFecha(fFin);
+                    document.getElementById('fecha_expedicion').value = normalizarFecha(fExpedicion);
+
+                    // Expedición
+                    document.getElementById('ciudad').value = cert.expedicion?.ciudad || cert.ciudad_expedicion || '';
+
+                    // Mapeo exhaustivo de Firmantes
+                    let listaFirmantes = cert.firmantes || cert.firmas || cert.autoridades || [];
+                    
+                    // Si viene como objeto directo tipo { firmante_1: ID, firmante_2: ID }
+                    if (!Array.isArray(listaFirmantes) && typeof cert === 'object') {
+                        if (cert.firmante_1_id || cert.firmante_1) listaFirmantes = [cert.firmante_1_id || cert.firmante_1, cert.firmante_2_id || cert.firmante_2];
+                    }
+
+                    if (Array.isArray(listaFirmantes) && listaFirmantes.length > 0) {
+                        // Extraer ID de la primera posición
+                        const item1 = listaFirmantes[0];
+                        const id1 = (typeof item1 === 'object' && item1 !== null) ? (item1.id ?? item1.autoridad_id ?? item1.firmante_id) : item1;
+                        
+                        if (id1 !== undefined && id1 !== null) {
+                            document.getElementById('firmante_1').value = String(id1);
                         }
 
-                        // Normalización de Fechas (preferencia por RAW YYYY-MM-DD)
-                        const fInicio = cert.programa?.fecha_inicio_raw || cert.programa?.fecha_inicio;
-                        const fFin = cert.programa?.fecha_fin_raw || cert.programa?.fecha_fin;
-                        const fExpedicion = cert.expedicion?.fecha_expedicion_raw || cert.expedicion?.fecha_expedicion;
-
-                        document.getElementById('fecha_inicio').value = normalizarFecha(fInicio);
-                        document.getElementById('fecha_fin').value = normalizarFecha(fFin);
-                        document.getElementById('fecha_expedicion').value = normalizarFecha(fExpedicion);
-
-                        // Ciudad
-                        document.getElementById('ciudad').value = cert.expedicion?.ciudad || '';
-
-                    } else {
-                        alertBox.className = 'p-4 rounded-lg text-sm bg-red-100 text-red-700';
-                        alertBox.textContent = result.message || 'No fue posible cargar la información del certificado especificado.';
-                        alertBox.classList.remove('hidden');
+                        // Extraer ID de la segunda posición (si existe)
+                        if (listaFirmantes.length > 1) {
+                            const item2 = listaFirmantes[1];
+                            const id2 = (typeof item2 === 'object' && item2 !== null) ? (item2.id ?? item2.autoridad_id ?? item2.firmante_id) : item2;
+                            
+                            if (id2 !== undefined && id2 !== null) {
+                                document.getElementById('firmante_2').value = String(id2);
+                            }
+                        }
                     }
-                } catch (error) {
-                    console.error('Error al cargar datos del certificado:', error);
+
+                } else {
                     alertBox.className = 'p-4 rounded-lg text-sm bg-red-100 text-red-700';
-                    alertBox.textContent = 'Error de conexión con el servidor al intentar recuperar los datos.';
+                    alertBox.textContent = result.message || 'No fue posible cargar la información del certificado.';
                     alertBox.classList.remove('hidden');
                 }
+            } catch (error) {
+                console.error('Error al cargar datos del certificado:', error);
+                alertBox.className = 'p-4 rounded-lg text-sm bg-red-100 text-red-700';
+                alertBox.textContent = 'Error al comunicarse con la API de certificados.';
+                alertBox.classList.remove('hidden');
             }
+        }
 
-            // 3. EVENTO SUBMIT: Enviar payload anidado al Backend
-            form.addEventListener('submit', async (e) => {
-                e.preventDefault();
+        // 4. Envío del formulario
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
 
-                btnSubmit.disabled = true;
-                btnSubmit.textContent = 'Guardando...';
-                alertBox.classList.add('hidden');
+            btnSubmit.disabled = true;
+            btnSubmit.textContent = 'Guardando...';
+            alertBox.classList.add('hidden');
 
-                const payload = {
-                    codigo_verificacion: codigo,
-                    estudiante: {
-                        tipo_documento: document.getElementById('tipo_doc').value,
-                        numero_documento: document.getElementById('num_doc').value.trim(),
-                        nombre_completo: document.getElementById('nombre_estudiante').value.trim()
-                    },
-                    programa_id: parseInt(document.getElementById('programa_id').value, 10),
-                    programa: {
-                        fecha_inicio: document.getElementById('fecha_inicio').value,
-                        fecha_fin: document.getElementById('fecha_fin').value
-                    },
-                    expedicion: {
-                        ciudad: document.getElementById('ciudad').value.trim(),
-                        fecha_expedicion: document.getElementById('fecha_expedicion').value
-                    }
-                };
+            const firmante1 = document.getElementById('firmante_1').value;
+            const firmante2 = document.getElementById('firmante_2').value;
 
-                try {
-                    const response = await fetch(`${API_URL}/actualizar_certificado.php`, {
-                        method: 'POST',
-                        headers: {
-                            'Content-Type': 'application/json; charset=utf-8'
-                        },
-                        body: JSON.stringify(payload)
-                    });
+            const firmantesArr = [];
+            if (firmante1) firmantesArr.push(parseInt(firmante1, 10));
+            if (firmante2 && firmante2 !== firmante1) firmantesArr.push(parseInt(firmante2, 10));
 
-                    const result = await response.json();
+            const payload = {
+                codigo_verificacion: codigo,
+                estudiante: {
+                    tipo_documento: document.getElementById('tipo_doc').value,
+                    numero_documento: document.getElementById('num_doc').value.trim(),
+                    nombre_completo: document.getElementById('nombre_estudiante').value.trim()
+                },
+                promocion_id: parseInt(document.getElementById('programa_id').value, 10),
+                programa: {
+                    fecha_inicio: document.getElementById('fecha_inicio').value,
+                    fecha_fin: document.getElementById('fecha_fin').value
+                },
+                expedicion: {
+                    ciudad: document.getElementById('ciudad').value.trim(),
+                    fecha_expedicion: document.getElementById('fecha_expedicion').value
+                },
+                firmantes: firmantesArr
+            };
 
-                    if (result.success) {
-                        alertBox.className = 'p-4 rounded-lg text-sm bg-green-100 text-green-800 font-medium';
-                        alertBox.textContent = result.message || '¡Certificado actualizado exitosamente!';
-                        alertBox.classList.remove('hidden');
-                    } else {
-                        alertBox.className = 'p-4 rounded-lg text-sm bg-red-100 text-red-700 font-medium';
-                        alertBox.textContent = result.message || 'Error al actualizar el certificado.';
-                        alertBox.classList.remove('hidden');
-                    }
-                } catch (err) {
-                    console.error('Error al procesar el formulario:', err);
-                    alertBox.className = 'p-4 rounded-lg text-sm bg-red-100 text-red-700 font-medium';
-                    alertBox.textContent = 'Error de comunicación con el servidor al guardar los cambios.';
+            try {
+                const response = await fetch(`${API_URL}/actualizar_certificado.php`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json; charset=utf-8' },
+                    body: JSON.stringify(payload)
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    alertBox.className = 'p-4 rounded-lg text-sm bg-green-100 text-green-800 font-medium';
+                    alertBox.textContent = result.message || '¡Certificado actualizado exitosamente!';
                     alertBox.classList.remove('hidden');
-                } finally {
-                    btnSubmit.disabled = false;
-                    btnSubmit.textContent = 'Guardar Cambios';
+                } else {
+                    alertBox.className = 'p-4 rounded-lg text-sm bg-red-100 text-red-700 font-medium';
+                    alertBox.textContent = result.message || 'Error al actualizar el certificado.';
+                    alertBox.classList.remove('hidden');
                 }
-            });
+            } catch (err) {
+                console.error('Error al procesar la actualización:', err);
+                alertBox.className = 'p-4 rounded-lg text-sm bg-red-100 text-red-700 font-medium';
+                alertBox.textContent = 'Error de comunicación con el servidor al guardar.';
+                alertBox.classList.remove('hidden');
+            } finally {
+                btnSubmit.disabled = false;
+                btnSubmit.textContent = 'Guardar Cambios';
+            }
         });
-    </script>
+    });
+</script>
 </body>
 
 </html>

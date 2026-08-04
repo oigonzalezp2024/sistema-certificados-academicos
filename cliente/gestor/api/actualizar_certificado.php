@@ -1,4 +1,5 @@
 <?php
+// api/actualizar_certificado.php
 header('Content-Type: application/json; charset=utf-8');
 
 require_once __DIR__ . '/../Database.php';
@@ -18,7 +19,6 @@ function normalizarFecha(?string $fecha): ?string {
 
     $fecha = trim($fecha);
 
-    // Si viene en formato latino DD/MM/YYYY o DD-MM-YYYY
     if (preg_match('/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/', $fecha, $matches)) {
         $dia   = str_pad($matches[1], 2, '0', STR_PAD_LEFT);
         $mes   = str_pad($matches[2], 2, '0', STR_PAD_LEFT);
@@ -26,7 +26,6 @@ function normalizarFecha(?string $fecha): ?string {
         return "{$anio}-{$mes}-{$dia}";
     }
 
-    // Si ya viene en formato ISO YYYY-MM-DD
     if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $fecha)) {
         return $fecha;
     }
@@ -45,14 +44,19 @@ try {
         throw new Exception('El JSON recibido no es válido.');
     }
 
-    $codigo     = trim($data['codigo_verificacion'] ?? '');
-    $estudiante = $data['estudiante'] ?? [];
-    $programaId = (int)($data['programa_id'] ?? 0);
-    $programa   = $data['programa'] ?? [];
-    $expedicion = $data['expedicion'] ?? [];
+    $codigo      = trim($data['codigo_verificacion'] ?? '');
+    $estudiante  = $data['estudiante'] ?? [];
+    $promocionId = (int)($data['promocion_id'] ?? 0);
+    $expedicion  = $data['expedicion'] ?? [];
+    $programa    = $data['programa'] ?? [];
+    $firmantes   = $data['firmantes'] ?? [];
 
     if (empty($codigo)) {
         throw new Exception('El código de verificación es obligatorio.');
+    }
+
+    if ($promocionId <= 0) {
+        throw new Exception('Debe especificar una promoción válida.');
     }
 
     if (empty($estudiante['numero_documento']) || empty($estudiante['nombre_completo'])) {
@@ -63,7 +67,7 @@ try {
     $pdo = $db->getConnection();
     $pdo->beginTransaction();
 
-    // 1. Obtener certificado y estudiante (bloqueo FOR UPDATE para concurrencia)
+    // 1. Obtener certificado y estudiante (bloqueo FOR UPDATE)
     $stmtCert = $pdo->prepare("SELECT id, estudiante_id FROM certificados WHERE codigo_verificacion = :codigo FOR UPDATE");
     $stmtCert->execute([':codigo' => $codigo]);
     $cert = $stmtCert->fetch();
@@ -90,30 +94,66 @@ try {
         ':id'       => $estudianteId
     ]);
 
-    // 3. Normalizar fechas antes del UPDATE para evitar fallos de formato en MySQL
-    $fechaInicio     = normalizarFecha($programa['fecha_inicio'] ?? null);
-    $fechaFin        = normalizarFecha($programa['fecha_fin'] ?? null);
+    // 3. Modificar fechas de la promoción (si vienen definidas)
+    $fechaInicio = normalizarFecha($programa['fecha_inicio'] ?? null);
+    $fechaFin    = normalizarFecha($programa['fecha_fin'] ?? null);
+
+    if ($fechaInicio && $fechaFin) {
+        $stmtProm = $pdo->prepare("
+            UPDATE promociones 
+            SET fecha_inicio = :f_inicio,
+                fecha_fin    = :f_fin
+            WHERE id = :id
+        ");
+        $stmtProm->execute([
+            ':f_inicio' => $fechaInicio,
+            ':f_fin'    => $fechaFin,
+            ':id'       => $promocionId
+        ]);
+    }
+
+    // 4. Modificar la información del certificado
     $fechaExpedicion = normalizarFecha($expedicion['fecha_expedicion'] ?? null);
 
-    // 4. Modificar únicamente la información principal del certificado
     $stmtUpCert = $pdo->prepare("
         UPDATE certificados 
-        SET programa_id       = :programa_id,
-            fecha_inicio      = :fecha_inicio,
-            fecha_fin         = :fecha_fin,
+        SET promocion_id      = :promocion_id,
             ciudad_expedicion = :ciudad,
             fecha_expedicion  = :fecha_expedicion,
             updated_at        = NOW()
         WHERE id = :id
     ");
     $stmtUpCert->execute([
-        ':programa_id'      => $programaId,
-        ':fecha_inicio'     => $fechaInicio,
-        ':fecha_fin'        => $fechaFin,
+        ':promocion_id'     => $promocionId,
         ':ciudad'           => trim($expedicion['ciudad'] ?? ''),
         ':fecha_expedicion' => $fechaExpedicion,
         ':id'               => $certificadoId
     ]);
+
+    // 5. Actualizar la relación de firmantes en la tabla pivote de la promoción o del certificado
+    if (is_array($firmantes)) {
+        // En caso de que la tabla pivote sea promocion_firmantes
+        $stmtDelFirmas = $pdo->prepare("DELETE FROM promocion_firmantes WHERE promocion_id = :prom_id");
+        $stmtDelFirmas->execute([':prom_id' => $promocionId]);
+
+        if (!empty($firmantes)) {
+            $stmtInsFirma = $pdo->prepare("
+                INSERT INTO promocion_firmantes (promocion_id, autoridad_id, orden_firma) 
+                VALUES (:prom_id, :autoridad_id, :orden)
+            ");
+            
+            $orden = 1;
+            foreach ($firmantes as $autoridadId) {
+                if ((int)$autoridadId > 0) {
+                    $stmtInsFirma->execute([
+                        ':prom_id'      => $promocionId,
+                        ':autoridad_id' => (int)$autoridadId,
+                        ':orden'        => $orden++
+                    ]);
+                }
+            }
+        }
+    }
 
     $pdo->commit();
 
@@ -126,7 +166,8 @@ try {
     }
     error_log("Error DB actualizar_certificado.php: " . $e->getMessage());
     http_response_code(500);
-    $response['message'] = 'Error interno en la base de datos.';
+    // Muestra el detalle del error para depurar exactamente la restricción fallida
+    $response['message'] = 'Error de BD: ' . $e->getMessage();
 
 } catch (Exception $e) {
     if (isset($pdo) && $pdo->inTransaction()) {

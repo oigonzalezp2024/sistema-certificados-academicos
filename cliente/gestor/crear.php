@@ -35,7 +35,7 @@
         <div class="bg-white rounded-xl shadow-md border border-slate-200 overflow-hidden">
             <div class="bg-slate-900 px-6 py-4 text-white">
                 <h2 class="text-xl font-bold">Emisión de Certificado Académico</h2>
-                <p class="text-slate-300 text-sm">Ingrese los datos del estudiante y seleccione el programa académico.</p>
+                <p class="text-slate-300 text-sm">Ingrese los datos del estudiante y seleccione la cohorte correspondiente.</p>
             </div>
 
             <!-- Formulario -->
@@ -45,7 +45,7 @@
                     <h3 class="text-base font-semibold text-slate-800 border-b pb-2 mb-4">1. Datos del Estudiante</h3>
                     <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                         <div>
-                            <label class="block text-xs font-bold text-slate-600 mb-1">Tipo Documento</label>
+                            <label class="block text-xs font-bold text-slate-600 mb-1" for="tipo_doc">Tipo Documento</label>
                             <select id="tipo_doc" required class="w-full border rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-blue-500">
                                 <option value="C.C.">C.C. (Cédula de Ciudadanía)</option>
                                 <option value="C.E.">C.E. (Cédula de Extranjería)</option>
@@ -53,54 +53,47 @@
                             </select>
                         </div>
                         <div>
-                            <label class="block text-xs font-bold text-slate-600 mb-1">Número de Documento</label>
+                            <label class="block text-xs font-bold text-slate-600 mb-1" for="num_doc">Número de Documento</label>
                             <input type="text" id="num_doc" required placeholder="Ej: 1090123456" class="w-full border rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-blue-500">
                         </div>
                         <div>
-                            <label class="block text-xs font-bold text-slate-600 mb-1">Nombre Completo</label>
-                            <input type="text" id="nombre_estudiante" required placeholder="Ej: Óscar Iván González Peña" class="w-full border rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-blue-500">
+                            <label class="block text-xs font-bold text-slate-600 mb-1" for="nombre_estudiante">Nombre Completo</label>
+                            <input type="text" id="nombre_estudiante" required placeholder="Ej: Juan Pérez" class="w-full border rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-blue-500">
                         </div>
                     </div>
                 </div>
 
-                <!-- Programa y Fechas -->
+                <!-- Detalle Académico (Cascada Programa -> Promoción) -->
                 <div>
                     <h3 class="text-base font-semibold text-slate-800 border-b pb-2 mb-4">2. Detalle Académico</h3>
-                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div>
-                            <label class="block text-xs font-bold text-slate-600 mb-1">Programa Académico</label>
+                            <label class="block text-xs font-bold text-slate-600 mb-1" for="programa_id">Programa Académico</label>
                             <select id="programa_id" required class="w-full border rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-blue-500">
                                 <option value="">Cargando programas...</option>
                             </select>
                         </div>
                         <div>
-                            <label class="block text-xs font-bold text-slate-600 mb-1">Fecha de Inicio</label>
-                            <input type="date" id="fecha_inicio" required class="w-full border rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-blue-500">
-                        </div>
-                        <div>
-                            <label class="block text-xs font-bold text-slate-600 mb-1">Fecha de Finalización</label>
-                            <input type="date" id="fecha_fin" required class="w-full border rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-blue-500">
+                            <label class="block text-xs font-bold text-slate-600 mb-1" for="promocion_id">Promoción / Cohorte</label>
+                            <select id="promocion_id" required disabled class="w-full border rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-blue-500 disabled:bg-slate-100 disabled:text-slate-400">
+                                <option value="">Primero seleccione un programa</option>
+                            </select>
                         </div>
                     </div>
                 </div>
 
-                <!-- Expedición y Firmas -->
+                <!-- Expedición -->
                 <div>
-                    <h3 class="text-base font-semibold text-slate-800 border-b pb-2 mb-4">3. Expedición y Firmas Autorizadas</h3>
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                    <h3 class="text-base font-semibold text-slate-800 border-b pb-2 mb-4">3. Expedición</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div>
-                            <label class="block text-xs font-bold text-slate-600 mb-1">Ciudad de Expedición</label>
+                            <label class="block text-xs font-bold text-slate-600 mb-1" for="ciudad">Ciudad de Expedición</label>
                             <input type="text" id="ciudad" value="Cúcuta" class="w-full border rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-blue-500">
                         </div>
                         <div>
-                            <label class="block text-xs font-bold text-slate-600 mb-1">Fecha de Expedición</label>
+                            <label class="block text-xs font-bold text-slate-600 mb-1" for="fecha_expedicion">Fecha de Expedición</label>
                             <input type="date" id="fecha_expedicion" required class="w-full border rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-blue-500">
                         </div>
-                    </div>
-
-                    <label class="block text-xs font-bold text-slate-600 mb-2">Firmantes Autorizados en el Documento:</label>
-                    <div id="contenedor_firmas" class="flex flex-col sm:flex-row gap-4">
-                        <span class="text-xs text-slate-400 italic">Cargando firmantes autorizados...</span>
                     </div>
                 </div>
 
@@ -126,13 +119,31 @@
 
     <script>
         document.addEventListener('DOMContentLoaded', () => {
-            document.getElementById('fecha_expedicion').valueAsDate = new Date();
+            const fechaExpedicionInput = document.getElementById('fecha_expedicion');
+            if (fechaExpedicionInput) {
+                fechaExpedicionInput.valueAsDate = new Date();
+            }
 
             const API_URL = './api';
+            const selectPrograma = document.getElementById('programa_id');
+            const selectPromocion = document.getElementById('promocion_id');
+            const alertBox = document.getElementById('alertBox');
+            const formCertificado = document.getElementById('formCertificado');
+            const btnSubmit = document.getElementById('btnSubmit');
 
-            // 1. Cargar la lista de programas
+            // Helper para mostrar alertas
+            const mostrarAlerta = (mensaje, esError = false) => {
+                alertBox.className = 'p-4 rounded-lg text-sm';
+                if (esError) {
+                    alertBox.classList.add('bg-red-100', 'text-red-700');
+                } else {
+                    alertBox.classList.add('bg-green-100', 'text-green-700');
+                }
+                alertBox.innerHTML = mensaje;
+            };
+
+            // 1. Cargar programas
             const cargarProgramas = async () => {
-                const select = document.getElementById('programa_id');
                 try {
                     const res = await fetch(`${API_URL}/obtener_programas.php`);
                     if (!res.ok) throw new Error(`Status ${res.status}`);
@@ -140,69 +151,66 @@
                     const result = await res.json();
 
                     if (result.success && result.data && result.data.length > 0) {
-                        select.innerHTML = '<option value="">Seleccione un programa...</option>' +
+                        selectPrograma.innerHTML = '<option value="">Seleccione un programa...</option>' +
                             result.data.map(p => `
                                 <option value="${p.id}">
                                     ${p.nombre} (${p.intensidad_horaria || 0}h)
                                 </option>
                             `).join('');
                     } else {
-                        select.innerHTML = '<option value="">No hay programas disponibles</option>';
+                        selectPrograma.innerHTML = '<option value="">No hay programas disponibles</option>';
                     }
                 } catch (error) {
                     console.error('Error al cargar programas:', error);
-                    select.innerHTML = '<option value="">Error al cargar programas</option>';
+                    selectPrograma.innerHTML = '<option value="">Error al cargar programas</option>';
                 }
             };
 
-            // 2. Cargar firmantes autorizados (Autoridades)
-            const cargarFirmas = async () => {
-                const contenedor = document.getElementById('contenedor_firmas');
+            // 2. Cargar promociones dinámicamente al cambiar el programa
+            selectPrograma.addEventListener('change', async (e) => {
+                const programaId = e.target.value;
+
+                if (!programaId) {
+                    selectPromocion.innerHTML = '<option value="">Primero seleccione un programa</option>';
+                    selectPromocion.disabled = true;
+                    return;
+                }
+
+                selectPromocion.disabled = true;
+                selectPromocion.innerHTML = '<option value="">Cargando promociones...</option>';
+
                 try {
-                    const res = await fetch(`${API_URL}/obtener_firmas.php`);
-                    if (!res.ok) throw new Error(`HTTP Error Status: ${res.status}`);
+                    const res = await fetch(`${API_URL}/obtener_promociones.php?programa_id=${encodeURIComponent(programaId)}`);
+                    if (!res.ok) throw new Error(`Status ${res.status}`);
 
                     const result = await res.json();
 
                     if (result.success && result.data && result.data.length > 0) {
-                        contenedor.innerHTML = result.data.map(f => `
-                            <label class="flex items-center space-x-2 text-sm bg-slate-50 p-3 rounded-lg border w-full cursor-pointer hover:bg-slate-100 transition">
-                                <input type="checkbox" name="firmas" value="${f.id}" checked class="rounded text-blue-600 focus:ring-blue-500">
-                                <span>${f.nombre} (${f.cargo || 'Autorizado'})</span>
-                            </label>
-                        `).join('');
+                        selectPromocion.innerHTML = '<option value="">Seleccione una promoción...</option>' +
+                            result.data.map(prom => `
+                                <option value="${prom.id}">
+                                    ${prom.codigo_promocion} (${prom.fecha_inicio} al ${prom.fecha_fin})
+                                </option>
+                            `).join('');
+                        selectPromocion.disabled = false;
                     } else {
-                        contenedor.innerHTML = '<span class="text-xs text-slate-500">No hay autoridades autorizadas en la base de datos.</span>';
+                        selectPromocion.innerHTML = '<option value="">No hay promociones registradas para este programa</option>';
                     }
                 } catch (error) {
-                    console.error('Error al cargar firmas:', error);
-                    contenedor.innerHTML = `<span class="text-xs text-red-500">Error al cargar firmantes autorizados (${error.message}).</span>`;
+                    console.error('Error al cargar promociones:', error);
+                    selectPromocion.innerHTML = '<option value="">Error al obtener promociones</option>';
                 }
-            };
+            });
 
-            // Inicializar llamadas a la API
+            // Inicialización
             cargarProgramas();
-            cargarFirmas();
 
-            // 3. Manejo del formulario
-            document.getElementById('formCertificado').addEventListener('submit', async (e) => {
+            // 3. Enviar Formulario
+            formCertificado.addEventListener('submit', async (e) => {
                 e.preventDefault();
                 
-                const btn = document.getElementById('btnSubmit');
-                const alertBox = document.getElementById('alertBox');
-                btn.disabled = true;
-                btn.textContent = 'Procesando...';
-
-                const firmasChecked = Array.from(document.querySelectorAll('input[name="firmas"]:checked')).map(cb => parseInt(cb.value));
-
-                if (firmasChecked.length === 0) {
-                    alertBox.classList.remove('hidden', 'bg-green-100', 'text-green-700');
-                    alertBox.classList.add('bg-red-100', 'text-red-700');
-                    alertBox.textContent = 'Debe seleccionar al menos una firma autorizada.';
-                    btn.disabled = false;
-                    btn.textContent = 'Emitir Certificado y Generar PDF';
-                    return;
-                }
+                btnSubmit.disabled = true;
+                btnSubmit.textContent = 'Procesando...';
 
                 const payload = {
                     estudiante: {
@@ -210,20 +218,15 @@
                         numero_documento: document.getElementById('num_doc').value.trim(),
                         nombre_completo: document.getElementById('nombre_estudiante').value.trim()
                     },
-                    programa_id: parseInt(document.getElementById('programa_id').value),
-                    programa: {
-                        fecha_inicio: document.getElementById('fecha_inicio').value,
-                        fecha_fin: document.getElementById('fecha_fin').value
-                    },
+                    promocion_id: parseInt(selectPromocion.value, 10),
                     expedicion: {
                         ciudad: document.getElementById('ciudad').value.trim(),
                         pais: "Colombia",
-                        fecha_expedicion: document.getElementById('fecha_expedicion').value
+                        fecha_expedicion: fechaExpedicionInput.value
                     },
                     documento: {
                         titulo: "CERTIFICADO ACADÉMICO"
-                    },
-                    firmas_ids: firmasChecked
+                    }
                 };
 
                 try {
@@ -235,31 +238,25 @@
 
                     const result = await response.json();
 
-                    alertBox.classList.remove('hidden', 'bg-red-100', 'text-red-700', 'bg-green-100', 'text-green-700');
-
                     if (result.success) {
-                        alertBox.classList.add('bg-green-100', 'text-green-700');
-                        const pdfUrl = `ver_pdf.php?code=${result.codigo_verificacion}`;
-
-                        alertBox.innerHTML = `
+                        const pdfUrl = `ver_pdf.php?code=${encodeURIComponent(result.codigo_verificacion)}`;
+                        const contenidoExito = `
                             <strong>¡Éxito!</strong> ${result.message}<br>
                             Código de verificación generado: <strong>${result.codigo_verificacion}</strong><br>
                             <a href="${pdfUrl}" target="_blank" rel="noopener noreferrer" class="underline font-bold mt-2 inline-block text-blue-900 hover:text-blue-700">
                                 📄 Abrir / Descargar PDF Certificado
                             </a>
                         `;
+                        mostrarAlerta(contenidoExito, false);
                     } else {
-                        alertBox.classList.add('bg-red-100', 'text-red-700');
-                        alertBox.textContent = result.message || 'Ocurrió un error inesperado.';
+                        mostrarAlerta(result.message || 'Ocurrió un error inesperado.', true);
                     }
                 } catch (error) {
                     console.error('Error en submit:', error);
-                    alertBox.classList.remove('hidden');
-                    alertBox.classList.add('bg-red-100', 'text-red-700');
-                    alertBox.textContent = 'Error de conexión con el servidor.';
+                    mostrarAlerta('Error de conexión con el servidor.', true);
                 } finally {
-                    btn.disabled = false;
-                    btn.textContent = 'Emitir Certificado y Generar PDF';
+                    btnSubmit.disabled = false;
+                    btnSubmit.textContent = 'Emitir Certificado y Generar PDF';
                 }
             });
         });

@@ -10,104 +10,62 @@ class CertificateRepository {
 
     /**
      * Obtiene el payload estructurado como Array asociativo listo para procesar.
+     * Incluye los firmantes/autoridades asociadas.
      */
-    public function getCertificateDataByCode(string $codigoVerificacion): ?array {
-        // Establecer nombres de meses en español para DATE_FORMAT
-        $this->db->exec("SET lc_time_names = 'es_ES'");
-
+    public function getCertificateDataByCode(string $codigo): ?array
+    {
         $sql = "SELECT 
-                    c.id AS certificado_id,
-                    c.codigo_verificacion,
-                    c.titulo_documento,
-                    c.ciudad_expedicion,
-                    c.pais_expedicion,
-                    c.programa_id,
-                    
-                    /* Fechas formateadas para lectura y PDF */
-                    DATE_FORMAT(c.fecha_inicio, '%M de %Y') AS fecha_inicio,
-                    DATE_FORMAT(c.fecha_fin, '%M de %Y') AS fecha_fin,
-                    DATE_FORMAT(c.fecha_expedicion, '%d de %M de %Y') AS fecha_expedicion,
-                    
-                    /* Fechas RAW (ISO YYYY-MM-DD) para formularios <input type='date'> */
-                    DATE_FORMAT(c.fecha_inicio, '%Y-%m-%d') AS fecha_inicio_raw,
-                    DATE_FORMAT(c.fecha_fin, '%Y-%m-%d') AS fecha_fin_raw,
-                    DATE_FORMAT(c.fecha_expedicion, '%Y-%m-%d') AS fecha_expedicion_raw,
-                    
-                    inst.nombre AS inst_nombre,
-                    inst.nit AS inst_nit,
-                    inst.resolucion AS inst_resolucion,
-                    inst.logo_url AS inst_logo,
-                    
-                    e.nombre_completo AS estudiante_nombre,
-                    e.tipo_documento AS estudiante_tipo_doc,
-                    e.numero_documento AS estudiante_num_doc,
-                    
-                    p.nombre AS programa_nombre,
-                    p.intensidad_horaria AS programa_horas
-                FROM certificados c
-                INNER JOIN estudiantes e ON c.estudiante_id = e.id
-                INNER JOIN programas p ON c.programa_id = p.id
-                INNER JOIN instituciones inst ON p.institucion_id = inst.id
-                WHERE c.codigo_verificacion = :codigo
-                LIMIT 1";
+                c.id AS certificado_id,
+                c.codigo_verificacion,
+                c.titulo_documento,
+                c.ciudad_expedicion,
+                c.pais_expedicion,
+                c.fecha_expedicion,
+                
+                -- Datos del Estudiante
+                e.id AS estudiante_id,
+                e.tipo_documento,
+                e.numero_documento,
+                e.nombre_completo AS estudiante_nombre,
+                
+                -- Datos de la Promoción
+                pr.id AS promocion_id,
+                pr.nombre_promocion,
+                pr.fecha_inicio AS promocion_fecha_inicio,
+                pr.fecha_fin AS promocion_fecha_fin,
+                
+                -- Datos del Programa
+                p.id AS programa_id,
+                p.nombre AS programa_nombre,
+                p.intensidad_horaria,
+                
+                -- Datos de la Institución
+                i.id AS institucion_id,
+                i.nombre AS institucion_nombre,
+                i.nit AS institucion_nit,
+                i.resolucion AS institucion_resolucion,
+                i.logo_url AS institucion_logo
+                
+            FROM certificados c
+            INNER JOIN estudiantes e ON c.estudiante_id = e.id
+            INNER JOIN promociones pr ON c.promocion_id = pr.id
+            INNER JOIN programas p ON pr.programa_id = p.id
+            INNER JOIN instituciones i ON p.institucion_id = i.id
+            WHERE c.codigo_verificacion = :codigo
+            LIMIT 1";
 
         $stmt = $this->db->prepare($sql);
-        $stmt->execute(['codigo' => $codigoVerificacion]);
-        $cert = $stmt->fetch();
+        $stmt->execute([':codigo' => $codigo]);
+        $data = $stmt->fetch(PDO::FETCH_ASSOC);
 
-        if (!$cert) {
+        if (!$data) {
             return null;
         }
 
-        // Consultar las firmas asociadas respetando el orden
-        $sqlFirmas = "SELECT 
-                        a.id,
-                        a.nombre,
-                        a.cargo,
-                        a.imagen_firma_url AS imagen_firma
-                      FROM certificado_firmas cf
-                      INNER JOIN autoridades a ON cf.autoridad_id = a.id
-                      WHERE cf.certificado_id = :cert_id
-                      ORDER BY cf.orden ASC";
+        // Obtener los firmantes asociados a la promoción e inyectarlos en el array
+        $data['firmantes'] = $this->getFirmantesByPromocionId((int) $data['promocion_id']);
 
-        $stmtFirmas = $this->db->prepare($sqlFirmas);
-        $stmtFirmas->execute(['cert_id' => $cert['certificado_id']]);
-        $firmas = $stmtFirmas->fetchAll();
-
-        // Mapeo estricto a la estructura esperada
-        return [
-            'institucion' => [
-                'nombre'     => $cert['inst_nombre'],
-                'nit'        => $cert['inst_nit'],
-                'resolucion' => $cert['inst_resolucion'],
-                'logo'       => $cert['inst_logo']
-            ],
-            'documento' => [
-                'titulo'              => $cert['titulo_documento'],
-                'codigo_verificacion' => $cert['codigo_verificacion']
-            ],
-            'estudiante' => [
-                'nombre_completo'  => $cert['estudiante_nombre'],
-                'tipo_documento'   => $cert['estudiante_tipo_doc'],
-                'numero_documento' => $cert['estudiante_num_doc']
-            ],
-            'programa' => [
-                'id'                 => (int)$cert['programa_id'], // Clave agregada para selects en vistas de edicion
-                'nombre'             => $cert['programa_nombre'],
-                'intensidad_horaria' => (int)$cert['programa_horas'],
-                'fecha_inicio'       => ucfirst($cert['fecha_inicio']),
-                'fecha_inicio_raw'   => $cert['fecha_inicio_raw'], // Formato ISO YYYY-MM-DD
-                'fecha_fin'          => ucfirst($cert['fecha_fin']),
-                'fecha_fin_raw'      => $cert['fecha_fin_raw']      // Formato ISO YYYY-MM-DD
-            ],
-            'expedicion' => [
-                'ciudad'               => $cert['ciudad_expedicion'],
-                'pais'                 => $cert['pais_expedicion'],
-                'fecha_expedicion'     => $cert['fecha_expedicion'],     // Para vistas de lectura / PDF ("15 de mayo de 2026")
-                'fecha_expedicion_raw' => $cert['fecha_expedicion_raw'] // Para inputs tipo date en HTML ("2026-05-15")
-            ],
-            'firmas' => $firmas
-        ];
+        return $data;
     }
 
     /**
@@ -116,5 +74,27 @@ class CertificateRepository {
     public function getCertificateJsonByCode(string $codigoVerificacion): ?string {
         $data = $this->getCertificateDataByCode($codigoVerificacion);
         return $data ? json_encode($data, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT) : null;
+    }
+
+    /**
+     * Obtiene las autoridades vinculadas a la promoción.
+     * Incluye 'autoridad_id' para poder realizar el binding dinámico en los <select>.
+     */
+    public function getFirmantesByPromocionId(int $promocionId): array
+    {
+        $sql = "SELECT 
+                    a.id AS autoridad_id,
+                    a.nombre,
+                    a.cargo,
+                    a.imagen_firma_url,
+                    pf.orden_firma
+                FROM promocion_firmantes pf
+                INNER JOIN autoridades a ON pf.autoridad_id = a.id
+                WHERE pf.promocion_id = :promocion_id AND a.estado = 1
+                ORDER BY pf.orden_firma ASC";
+
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute([':promocion_id' => $promocionId]);
+        return $stmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
     }
 }

@@ -106,7 +106,6 @@
                     if (result.certificados.length === 0) {
                         listaCertificados.innerHTML = '<p class="text-sm text-slate-500 italic">El estudiante existe pero no posee certificados expedidos.</p>';
                     } else {
-                        // AQUÍ ESTABA EL ERROR: Faltaba inicializar el ciclo forEach
                         result.certificados.forEach(cert => {
                             const card = document.createElement('div');
                             card.className = 'flex items-center justify-between p-4 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 transition';

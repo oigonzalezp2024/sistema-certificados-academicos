@@ -11,7 +11,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     exit;
 }
 
-// 1. Leer el flujo de entrada nativo (JSON Body)
+// 1. Leer Payload JSON
 $input = file_get_contents('php://input');
 $data = json_decode($input, true);
 
@@ -24,17 +24,17 @@ if (!$data) {
     exit;
 }
 
-// Validaciones básicas de campos requeridos
+// Validar datos mínimos requeridos según el DDL
 if (
     empty($data['estudiante']['tipo_documento']) ||
     empty($data['estudiante']['numero_documento']) ||
     empty($data['estudiante']['nombre_completo']) ||
-    empty($data['programa_id'])
+    empty($data['promocion_id'])
 ) {
     http_response_code(422);
     echo json_encode([
         'success' => false, 
-        'message' => 'Faltan campos obligatorios (datos del estudiante o programa).'
+        'message' => 'Faltan campos obligatorios (datos del estudiante o promoción).'
     ], JSON_UNESCAPED_UNICODE);
     exit;
 }
@@ -43,7 +43,7 @@ try {
     $db = (new Database())->getConnection();
     $db->beginTransaction();
 
-    // 2. Insertar o actualizar el estudiante (evita duplicados por tipo/num doc)
+    // 2. Insertar o actualizar estudiante (uk_estudiante_doc)
     $stmtEst = $db->prepare("
         INSERT INTO estudiantes (tipo_documento, numero_documento, nombre_completo)
         VALUES (:tipo_doc, :num_doc, :nombre)
@@ -58,17 +58,26 @@ try {
     ]);
     $estudianteId = $db->lastInsertId();
 
-    // 3. Generar Código Único de Verificación
+    // 3. Validar existencia de la Promoción
+    $promocionId = (int)$data['promocion_id'];
+
+    $stmtCheckProm = $db->prepare("SELECT id FROM promociones WHERE id = :id LIMIT 1");
+    $stmtCheckProm->execute([':id' => $promocionId]);
+    if (!$stmtCheckProm->fetch()) {
+        throw new Exception("La promoción seleccionada no existe.");
+    }
+
+    // 4. Generar Código Único de Verificación
     $codigoVerificacion = 'CERT-' . date('Y') . '-' . strtoupper(substr(md5(uniqid('', true)), 0, 6));
 
-    // 4. Insertar el Certificado
+    // 5. Insertar Certificado en la tabla `certificados`
     $stmtCert = $db->prepare("
         INSERT INTO certificados (
-            codigo_verificacion, titulo_documento, estudiante_id, programa_id,
-            fecha_inicio, fecha_fin, ciudad_expedicion, pais_expedicion, fecha_expedicion
+            codigo_verificacion, titulo_documento, estudiante_id, promocion_id,
+            ciudad_expedicion, pais_expedicion, fecha_expedicion
         ) VALUES (
-            :codigo, :titulo, :estudiante_id, :programa_id,
-            :fecha_inicio, :fecha_fin, :ciudad, :pais, :fecha_expedicion
+            :codigo, :titulo, :estudiante_id, :promocion_id,
+            :ciudad, :pais, :fecha_expedicion
         )
     ");
 
@@ -76,40 +85,20 @@ try {
         'codigo'           => $codigoVerificacion,
         'titulo'           => $data['documento']['titulo'] ?? 'CERTIFICADO ACADÉMICO',
         'estudiante_id'    => $estudianteId,
-        'programa_id'      => (int)$data['programa_id'],
-        'fecha_inicio'     => $data['programa']['fecha_inicio'],
-        'fecha_fin'        => $data['programa']['fecha_fin'],
+        'promocion_id'     => $promocionId,
         'ciudad'           => $data['expedicion']['ciudad'] ?? 'Cúcuta',
         'pais'             => $data['expedicion']['pais'] ?? 'Colombia',
         'fecha_expedicion' => $data['expedicion']['fecha_expedicion'] ?? date('Y-m-d')
     ]);
 
-    $certificadoId = $db->lastInsertId();
-
-    // 5. Asociar las Firmas de Autoridades seleccionadas
-    if (!empty($data['firmas_ids']) && is_array($data['firmas_ids'])) {
-        $stmtFirma = $db->prepare("
-            INSERT INTO certificado_firmas (certificado_id, autoridad_id, orden)
-            VALUES (:cert_id, :autoridad_id, :orden)
-        ");
-
-        foreach ($data['firmas_ids'] as $orden => $autoridadId) {
-            $stmtFirma->execute([
-                'cert_id'      => $certificadoId,
-                'autoridad_id' => (int)$autoridadId,
-                'orden'        => $orden + 1
-            ]);
-        }
-    }
-
-    // Confirmar cambios
+    // Commit de la transacción
     $db->commit();
 
     echo json_encode([
-        'success' => true,
-        'message' => 'Certificado generado con éxito.',
+        'success'             => true,
+        'message'             => 'Certificado generado con éxito.',
         'codigo_verificacion' => $codigoVerificacion,
-        'pdf_url' => "ver_pdf.php?code={$codigoVerificacion}"
+        'pdf_url'             => "ver_pdf.php?code={$codigoVerificacion}"
     ], JSON_UNESCAPED_UNICODE);
 
 } catch (PDOException $e) {
@@ -117,12 +106,12 @@ try {
         $db->rollBack();
     }
 
-    // Capturar violación de índice UNIQUE (uk_estudiante_programa)
+    // Control de unicidad (uk_estudiante_promocion)
     if ($e->getCode() == 23000 || (isset($e->errorInfo[1]) && $e->errorInfo[1] == 1062)) {
-        http_response_code(409); // 409 Conflict
+        http_response_code(409);
         echo json_encode([
             'success' => false,
-            'message' => 'El estudiante ya cuenta con un certificado registrado para este programa académico.'
+            'message' => 'El estudiante ya cuenta con un certificado emitido para esta promoción.'
         ], JSON_UNESCAPED_UNICODE);
         exit;
     }
@@ -138,9 +127,9 @@ try {
         $db->rollBack();
     }
 
-    http_response_code(500);
+    http_response_code(400);
     echo json_encode([
         'success' => false,
-        'message' => 'Error del servidor: ' . $e->getMessage()
+        'message' => $e->getMessage()
     ], JSON_UNESCAPED_UNICODE);
 }

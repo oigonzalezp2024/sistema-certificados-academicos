@@ -23,14 +23,18 @@ try {
         exit;
     }
 
-    // 2. Consultar Certificados del Estudiante
+    // 2. Consultar Certificados uniendo con Promociones y Programas
     $stmtCert = $db->prepare("SELECT 
         c.codigo_verificacion,
         c.fecha_expedicion,
+        pm.nombre_promocion,
+        pm.fecha_inicio,
+        pm.fecha_fin,
         p.nombre AS programa,
         p.intensidad_horaria
     FROM certificados c
-    INNER JOIN programas p ON c.programa_id = p.id
+    INNER JOIN promociones pm ON c.promocion_id = pm.id
+    INNER JOIN programas p ON pm.programa_id = p.id
     WHERE c.estudiante_id = :estudiante_id
     ORDER BY c.created_at DESC");
 
@@ -42,8 +46,11 @@ try {
         $resultadoCertificados[] = [
             'codigo_verificacion' => $cert['codigo_verificacion'],
             'programa'            => $cert['programa'],
-            'intensidad_horaria' => $cert['intensidad_horaria'],
-            'fecha_expedicion'   => $cert['fecha_expedicion'],
+            'promocion'           => $cert['nombre_promocion'],
+            'intensidad_horaria'  => $cert['intensidad_horaria'],
+            'fecha_inicio'        => $cert['fecha_inicio'],
+            'fecha_fin'           => $cert['fecha_fin'],
+            'fecha_expedicion'    => $cert['fecha_expedicion'],
             'pdf_url'             => "ver_pdf.php?code=" . $cert['codigo_verificacion']
         ];
     }
