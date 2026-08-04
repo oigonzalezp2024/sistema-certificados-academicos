@@ -25,6 +25,7 @@
                 <a href="index.php" class="hover:text-blue-200 transition flex items-center gap-1">
                     <span>&larr;</span> Volver al Inicio
                 </a>
+                <a href="../cargado/index.php" class="hover:text-blue-200 transition">Carga masiva</a>
                 <a href="buscar.php" class="hover:text-blue-200 transition">Buscar por Cédula</a>
             </nav>
         </div>

@@ -26,6 +26,7 @@
             <nav class="flex items-center space-x-5 text-sm font-medium">
                 <a href="index.php" class="hover:text-blue-200 transition">Inicio</a>
                 <a href="programas.php" class="hover:text-blue-200 transition">Gestionar Programas</a>
+                <a href="../certificados/index.php" class="hover:text-blue-200 transition">Tabla de Certificados</a>
                 <a href="crear.php" class="hover:text-blue-200 transition">Emitir Nuevo</a>
                 <a href="buscar.php" class="hover:text-blue-200 transition">Buscar por Cédula</a>
             </nav>
@@ -64,6 +65,24 @@
                     </h3>
                     <p class="text-sm text-slate-500 leading-relaxed">
                         Administre la oferta académica de la institución, cree diplomados, cursos o talleres y defina su intensidad horaria.
+                    </p>
+                </div>
+                <div class="flex items-center text-sm font-bold text-blue-900 group-hover:translate-x-1 transition duration-200">
+                    <span>Configurar programas</span>
+                    <span class="ml-2">&rarr;</span>
+                </div>
+            </a>
+            <!-- Card 1: Autoridades Académicas -->
+            <a href="../autoridades/index.php" class="group bg-white rounded-xl p-6 shadow-sm border border-slate-200 hover:shadow-md hover:border-blue-500 transition duration-200 flex flex-col justify-between space-y-4">
+                <div class="space-y-3">
+                    <div class="w-12 h-12 rounded-lg bg-indigo-50 text-indigo-900 flex items-center justify-center font-bold text-xl group-hover:bg-indigo-900 group-hover:text-white transition">
+                        📚
+                    </div>
+                    <h3 class="text-xl font-bold text-slate-800 group-hover:text-blue-900 transition">
+                        Gestionar Autoridades
+                    </h3>
+                    <p class="text-sm text-slate-500 leading-relaxed">
+                        Administre las autoridades Académicas.
                     </p>
                 </div>
                 <div class="flex items-center text-sm font-bold text-blue-900 group-hover:translate-x-1 transition duration-200">

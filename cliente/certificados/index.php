@@ -71,13 +71,13 @@ try {
 
             <nav class="flex items-center space-x-5 text-sm font-medium">
                 <!-- Enlace explícito de retorno al Home -->
-                <a href="index.php" class="bg-blue-800 hover:bg-blue-700 text-white px-3 py-1.5 rounded-lg transition flex items-center gap-1.5 shadow-sm border border-blue-700">
+                <a href="../gestor/index.php" class="bg-blue-800 hover:bg-blue-700 text-white px-3 py-1.5 rounded-lg transition flex items-center gap-1.5 shadow-sm border border-blue-700">
                     <span>⬅️</span>
                     <span>Volver al Inicio</span>
                 </a>
-                <a href="programas.php" class="hover:text-blue-200 transition">Gestionar Programas</a>
-                <a href="crear.php" class="hover:text-blue-200 transition">Emitir Nuevo</a>
-                <a href="buscar.php" class="hover:text-blue-200 transition">Buscar por Cédula</a>
+                <a href="../gestor/programas.php" class="hover:text-blue-200 transition">Gestionar Programas</a>
+                <a href="../gestor/crear.php" class="hover:text-blue-200 transition">Emitir Nuevo</a>
+                <a href="../gestor/buscar.php" class="hover:text-blue-200 transition">Buscar por Cédula</a>
             </nav>
         </div>
     </header>
