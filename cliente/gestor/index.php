@@ -26,6 +26,7 @@
             <nav class="flex items-center space-x-5 text-sm font-medium">
                 <a href="programas.php" class="hover:text-blue-200 transition">Gestionar Programas</a>
                 <a href="crear.php" class="hover:text-blue-200 transition">Emitir Nuevo</a>
+                <a href="../autoridades/index.php" class="hover:text-blue-200 transition">Crear Autoridad</a>
                 <a href="buscar.php" class="hover:text-blue-200 transition">Buscar por Cédula</a>
             </nav>
         </div>

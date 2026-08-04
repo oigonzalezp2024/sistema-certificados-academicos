@@ -152,7 +152,7 @@ foreach ($data['firmas'] as $index => $firma) {
     $x = $posicionesX[$index];
 
     if (!empty($firma['imagen_firma'])) {
-        $firmaImgPath = __DIR__ . '/' . $firma['imagen_firma'];
+        $firmaImgPath = __DIR__ . '/assets/images/' . $firma['imagen_firma'];
         if (file_exists($firmaImgPath)) {
             $pdf->Image($firmaImgPath, $x + 20, $yLineafirmas - 20, 40, 18);
         }

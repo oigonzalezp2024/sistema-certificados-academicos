@@ -19,10 +19,10 @@ INSERT INTO `programas` (`id`, `institucion_id`, `nombre`, `intensidad_horaria`)
 
 -- 4. Datos de prueba: Autoridades / Firmantes
 INSERT INTO `autoridades` (`id`, `institucion_id`, `nombre`, `cargo`, `imagen_firma_url`, `estado`) VALUES
-(1, 1, 'Dra. Elena Rostrova', 'Rectora General', 'uploads/firmas/firma_rectora.png', 1),
-(2, 1, 'Ing. Roberto Gómez', 'Decano de Ingeniería', 'uploads/firmas/firma_decano.png', 1),
-(3, 1, 'Dra. Sofía López', 'Directora de Postgrados', 'uploads/firmas/firma_directora.png', 1),
-(4, 2, 'Dr. Marco Antonio Solís', 'Director Académico', 'uploads/firmas/firma_director_its.png', 1);
+(1, 1, 'Dra. Elena Rostrova', 'Rectora General', 'assets/images/firma_rectora.png', 1),
+(2, 1, 'Ing. Roberto Gómez', 'Decano de Ingeniería', 'assets/images/firma_decano.png', 1),
+(3, 1, 'Dra. Sofía López', 'Directora de Postgrados', 'assets/images/firma_directora.png', 1),
+(4, 2, 'Dr. Marco Antonio Solís', 'Director Académico', 'assets/images/firma_director_its.png', 1);
 
 -- 5. Datos de prueba: Promociones (Múltiples firmantes por cohorte)
 -- Programa 1 (Web Fullstack):
