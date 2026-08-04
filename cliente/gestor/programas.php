@@ -29,6 +29,9 @@
                     <span>&larr;</span>
                     <span>Volver al Home</span>
                 </a>
+                <a href="firmantes_promocion.php" class="inline-flex items-center space-x-2 text-blue-200 hover:text-white transition">
+                    <span>Administración de firmantes</span>
+                </a>
             </nav>
         </div>
     </header>
