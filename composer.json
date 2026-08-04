@@ -1,0 +1,14 @@
+{
+    "name": "sistema/certificados",
+    "description": "Sistema de carga y gestión de certificados académicos con PHP y PhpSpreadsheet",
+    "type": "project",
+    "require": {
+        "phpoffice/phpspreadsheet": "^1.29"
+    },
+    "authors": [
+        {
+            "name": "Óscar Iván González Peña"
+        }
+    ],
+    "minimum-stability": "stable"
+}
